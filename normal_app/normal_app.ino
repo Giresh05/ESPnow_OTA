@@ -24,21 +24,21 @@ void setup() {
     // 2. Check OTA Status and Crash Counter
     if (err == ESP_OK) {
         uint8_t pending_verify = 0;
-        nvs_get_u8(my_nvs_handle, "ota_pending_verify", &pending_verify);
+        nvs_get_u8(my_nvs_handle, "pending_verify", &pending_verify);
         
         if (pending_verify == 1) {
             Serial.println("First boot after OTA detected!");
             
             uint8_t boot_fails = 0;
-            nvs_get_u8(my_nvs_handle, "ota_boot_fails", &boot_fails);
+            nvs_get_u8(my_nvs_handle, "boot_fails", &boot_fails);
             boot_fails++;
             
-            nvs_set_u8(my_nvs_handle, "ota_boot_fails", boot_fails);
+            nvs_set_u8(my_nvs_handle, "boot_fails", boot_fails);
             nvs_commit(my_nvs_handle);
             
             Serial.printf("Boot attempt: %d / 3\n", boot_fails);
             
-            if (boot_fails > 3) {
+            if (boot_fails >= 3) {
                 Serial.println("❌ Too many boot failures! Rolling back to Updater App...");
                 const esp_partition_t *updater = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_0, NULL);
                 if (updater != NULL) {
@@ -75,14 +75,15 @@ void setup() {
     // 4. THE HANDSHAKE: We survived setup() without crashing!
     if (err == ESP_OK) {
         uint8_t pending_verify = 0;
-        nvs_get_u8(my_nvs_handle, "ota_pending_verify", &pending_verify);
+        nvs_get_u8(my_nvs_handle, "pending_verify", &pending_verify);
         
         if (pending_verify == 1) {
             Serial.println("✅ App initialized successfully. Handshake complete.");
-            nvs_set_u8(my_nvs_handle, "ota_pending_verify", 0);
-            nvs_set_u8(my_nvs_handle, "ota_boot_fails", 0);
+            nvs_set_u8(my_nvs_handle, "pending_verify", 0);
+            nvs_set_u8(my_nvs_handle, "boot_fails", 0);
             nvs_commit(my_nvs_handle);
         }
+
         nvs_close(my_nvs_handle);
     }
     

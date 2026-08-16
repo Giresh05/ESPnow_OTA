@@ -132,12 +132,12 @@ void setup() {
     
     // 3. Check for Automatic Rollback!
     uint8_t boot_fails = 0;
-    nvs_get_u8(my_nvs_handle, "ota_boot_fails", &boot_fails);
+    nvs_get_u8(my_nvs_handle, "boot_fails", &boot_fails);
     
-    if (boot_fails > 3) {
+    if (boot_fails >= 3) {
         Serial.println("⚠️ OTA BOOT FAIL DETECTED! Normal App crashed repeatedly.");
         uint32_t rollback_version = 0;
-        nvs_get_u32(my_nvs_handle, "rollback_version", &rollback_version);
+        nvs_get_u32(my_nvs_handle, "rollback_ver", &rollback_version);
         
         if (rollback_version > 0) {
             String rollback_file = "/fw/fw_v" + String(rollback_version) + ".bin";
@@ -146,9 +146,9 @@ void setup() {
             if (SD.exists(rollback_file)) {
                 if (performOTAUpdate(SD, rollback_file)) {
                     // Reset states for the rolled-back version
-                    nvs_set_u32(my_nvs_handle, "current_version", rollback_version);
-                    nvs_set_u8(my_nvs_handle, "ota_pending_verify", 1);
-                    nvs_set_u8(my_nvs_handle, "ota_boot_fails", 0);
+                    nvs_set_u32(my_nvs_handle, "current_ver", rollback_version);
+                    nvs_set_u8(my_nvs_handle, "pending_verify", 1);
+                    nvs_set_u8(my_nvs_handle, "boot_fails", 0);
                     nvs_commit(my_nvs_handle);
                     
                     Serial.println("Rollback flashed! Rebooting to recovered Normal App.");
@@ -160,7 +160,7 @@ void setup() {
             }
         }
         // Clear boot fails so we don't loop here forever; we wait for a new PC update
-        nvs_set_u8(my_nvs_handle, "ota_boot_fails", 0);
+        nvs_set_u8(my_nvs_handle, "boot_fails", 0);
         nvs_commit(my_nvs_handle);
     }
 
@@ -406,13 +406,13 @@ void finalizeUpdate(String rebuilt_path, uint32_t version) {
     
     if (performOTAUpdate(SD, final_rebuilt)) {
         uint32_t old_version = 0;
-        nvs_get_u32(my_nvs_handle, "current_version", &old_version);
+        nvs_get_u32(my_nvs_handle, "current_ver", &old_version);
         
         // Save NVS States
-        nvs_set_u32(my_nvs_handle, "rollback_version", old_version);
-        nvs_set_u32(my_nvs_handle, "current_version", version);
-        nvs_set_u8(my_nvs_handle, "ota_pending_verify", 1);
-        nvs_set_u8(my_nvs_handle, "ota_boot_fails", 0);
+        nvs_set_u32(my_nvs_handle, "rollback_ver", old_version);
+        nvs_set_u32(my_nvs_handle, "current_ver", version);
+        nvs_set_u8(my_nvs_handle, "pending_verify", 1);
+        nvs_set_u8(my_nvs_handle, "boot_fails", 0);
         nvs_commit(my_nvs_handle);
         
         Serial.println("🎉 Update successfully completed. Rebooting to Normal App in 2 seconds...");
